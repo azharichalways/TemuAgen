@@ -19,6 +19,100 @@
       -webkit-transform: none !important;
       object-fit: contain !important;
     }
+
+    /* ===================================================================== */
+    /* VARIABEL KUSTOMISASI TAMPILAN (TEMA WARNA, BENTUK UI, GAYA DESAIN)    */
+    /* ===================================================================== */
+    :root {
+      --theme-primary: #0d9488;
+      --theme-primary-hover: #0f766e;
+      --theme-soft: #f0fdfa;
+      --theme-soft-border: #99f6e4;
+      --ui-radius-card: 0.75rem;
+      --ui-radius-btn: 0.5rem;
+    }
+
+    /* Override Warna Aksen Utama */
+    body.custom-theme-active .bg-teal-600 { background-color: var(--theme-primary) !important; }
+    body.custom-theme-active .hover\:bg-teal-700:hover { background-color: var(--theme-primary-hover) !important; }
+    body.custom-theme-active .text-teal-600,
+    body.custom-theme-active .text-teal-700 { color: var(--theme-primary) !important; }
+    body.custom-theme-active .border-teal-600 { border-color: var(--theme-primary) !important; }
+    body.custom-theme-active .bg-teal-50 { background-color: var(--theme-soft) !important; }
+
+    /* Bentuk UI: Bulat vs Kotak */
+    body.shape-bulat main section,
+    body.shape-bulat #modal-kustomisasi > div,
+    body.shape-bulat #modal-edit-hr > div,
+    body.shape-bulat #modal-add-sales > div,
+    body.shape-bulat #modal-tukar-libur > div {
+      border-radius: 1.5rem !important;
+    }
+    body.shape-bulat button,
+    body.shape-bulat input,
+    body.shape-bulat select,
+    body.shape-bulat textarea {
+      border-radius: 9999px !important;
+    }
+    body.shape-bulat textarea {
+      border-radius: 1.1rem !important;
+    }
+
+    body.shape-kotak main section,
+    body.shape-kotak #modal-kustomisasi > div,
+    body.shape-kotak #modal-edit-hr > div,
+    body.shape-kotak #modal-add-sales > div,
+    body.shape-kotak #modal-tukar-libur > div {
+      border-radius: 0.375rem !important;
+    }
+    body.shape-kotak button,
+    body.shape-kotak input,
+    body.shape-kotak select,
+    body.shape-kotak textarea {
+      border-radius: 0.25rem !important;
+    }
+
+    /* Gaya Desain: Glassmorphism */
+    body.style-glass {
+      background: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 50%, #fce7f3 100%) !important;
+      background-attachment: fixed !important;
+    }
+    body.style-glass main section,
+    body.style-glass nav {
+      background: rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.65) !important;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+    }
+
+    /* Gaya Desain: Neumorphism */
+    body.style-neumorphism {
+      background-color: #e6ebf1 !important;
+    }
+    body.style-neumorphism main section {
+      background-color: #e6ebf1 !important;
+      border: none !important;
+      box-shadow: 6px 6px 14px #c5ccd6, -6px -6px 14px #ffffff !important;
+    }
+    body.style-neumorphism input,
+    body.style-neumorphism select,
+    body.style-neumorphism textarea {
+      background-color: #e6ebf1 !important;
+      border: none !important;
+      box-shadow: inset 3px 3px 6px #c5ccd6, inset -3px -3px 6px #ffffff !important;
+    }
+
+    /* Gaya Desain: Claymorphism */
+    body.style-claymorphism {
+      background: linear-gradient(160deg, #f5f3ff 0%, #eff6ff 100%) !important;
+    }
+    body.style-claymorphism main section {
+      background-color: #ffffff !important;
+      border: 2px solid rgba(255, 255, 255, 0.9) !important;
+      box-shadow: 0 10px 20px rgba(99, 102, 241, 0.1), inset 0 -4px 8px rgba(99, 102, 241, 0.08), inset 0 4px 8px #ffffff !important;
+    }
+
     ::-webkit-scrollbar {
       width: 4px;
       height: 4px;
@@ -113,6 +207,9 @@
           <span id="live-clock" class="text-[11px] font-mono font-bold bg-slate-800 text-teal-300 px-2 py-1 rounded-lg border border-slate-700">
             00:00:00
           </span>
+          <button onclick="openKustomisasiModal()" title="Kustomisasi Tampilan" class="bg-slate-800 hover:bg-slate-700 p-1.5 rounded-lg border border-slate-700 text-sky-300 hover:text-white transition">
+            <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+          </button>
           <button onclick="logoutUser()" title="Ganti Akun / Keluar" class="bg-slate-800 hover:bg-rose-900/60 p-1.5 rounded-lg border border-slate-700 text-slate-300 hover:text-rose-300 transition">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           </button>
@@ -592,6 +689,115 @@
     </div>
   </div>
 
+  <!-- Modal Kustomisasi Tampilan Profil -->
+  <div id="modal-kustomisasi" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-4 shadow-2xl space-y-3.5 text-slate-800">
+      <!-- Header Modal -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="palette" class="w-5 h-5 text-sky-500"></i>
+          <h3 class="text-sm font-bold text-slate-900">Kustomisasi Tampilan</h3>
+        </div>
+        <button onclick="closeModal('modal-kustomisasi')" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Bagian 1: Tema Warna -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tema Warna</p>
+        <div class="grid grid-cols-6 gap-1.5 text-center">
+          <button type="button" onclick="setThemeColor('bawaan')" class="flex flex-col items-center gap-1 group">
+            <div id="swatch-bawaan" class="theme-swatch w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white shadow-xs transition"></div>
+            <span class="text-[10px] font-medium text-slate-700">Bawaan</span>
+          </button>
+          <button type="button" onclick="setThemeColor('mint')" class="flex flex-col items-center gap-1 group">
+            <div id="swatch-mint" class="theme-swatch w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow-xs transition"></div>
+            <span class="text-[10px] font-medium text-slate-700">Mint</span>
+          </button>
+          <button type="button" onclick="setThemeColor('ocean')" class="flex flex-col items-center gap-1 group">
+            <div id="swatch-ocean" class="theme-swatch w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white shadow-xs transition"></div>
+            <span class="text-[10px] font-medium text-slate-700">Ocean</span>
+          </button>
+          <button type="button" onclick="setThemeColor('berry')" class="flex flex-col items-center gap-1 group">
+            <div id="swatch-berry" class="theme-swatch w-10 h-10 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white shadow-xs transition"></div>
+            <span class="text-[10px] font-medium text-slate-700">Berry</span>
+          </button>
+          <button type="button" onclick="setThemeColor('sunset')" class="flex flex-col items-center gap-1 group">
+            <div id="swatch-sunset" class="theme-swatch w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white shadow-xs transition"></div>
+            <span class="text-[10px] font-medium text-slate-700">Sunset</span>
+          </button>
+          <label class="flex flex-col items-center gap-1 cursor-pointer">
+            <div id="swatch-custom" class="theme-swatch w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white shadow-xs transition relative overflow-hidden">
+              <input type="color" id="custom-color-picker" value="#7c3aed" onchange="setThemeColor('custom', this.value)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+            </div>
+            <span class="text-[10px] font-medium text-slate-700">Custom</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Bagian 2: Bentuk UI -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Bentuk UI</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-shape-bulat" onclick="setUiShape('bulat')" class="py-2 px-3 rounded-full border border-slate-200 text-xs font-bold text-slate-700 transition">
+            Bulat
+          </button>
+          <button type="button" id="btn-shape-kotak" onclick="setUiShape('kotak')" class="py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 transition">
+            Kotak
+          </button>
+        </div>
+      </div>
+
+      <!-- Bagian 3: Gaya Desain -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Gaya Desain</p>
+        <div class="grid grid-cols-3 gap-2">
+          <!-- Glassmorphism -->
+          <button type="button" id="card-style-glass" onclick="setDesignStyle('glass')" class="design-style-card relative p-2 rounded-2xl border border-slate-200 bg-white text-left transition">
+            <span class="style-check hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center text-[10px] font-bold shadow">✓</span>
+            <div class="h-12 rounded-xl bg-gradient-to-br from-blue-400 via-indigo-400 to-pink-400 p-1.5 flex flex-col justify-center gap-1 mb-1.5">
+              <div class="h-3 rounded bg-white/40 border border-white/60"></div>
+              <div class="h-1.5 w-1/2 rounded bg-white/50"></div>
+            </div>
+            <p class="text-[10px] font-bold text-slate-900 leading-tight">Glassmorphism</p>
+            <p class="text-[8px] text-slate-400 leading-tight">Kaca & Transparan</p>
+          </button>
+
+          <!-- Neumorphism -->
+          <button type="button" id="card-style-neumorphism" onclick="setDesignStyle('neumorphism')" class="design-style-card relative p-2 rounded-2xl border border-slate-200 bg-white text-left transition">
+            <span class="style-check hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center text-[10px] font-bold shadow">✓</span>
+            <div class="h-12 rounded-xl bg-slate-200 p-1.5 flex flex-col justify-center gap-1 mb-1.5 shadow-inner">
+              <div class="h-3 rounded bg-slate-100 shadow-xs"></div>
+              <div class="h-1.5 w-1/2 rounded bg-slate-100 shadow-xs"></div>
+            </div>
+            <p class="text-[10px] font-bold text-slate-900 leading-tight">Neumorphism</p>
+            <p class="text-[8px] text-slate-400 leading-tight">Lembut & Timbul</p>
+          </button>
+
+          <!-- Claymorphism -->
+          <button type="button" id="card-style-claymorphism" onclick="setDesignStyle('claymorphism')" class="design-style-card relative p-2 rounded-2xl border border-slate-200 bg-white text-left transition">
+            <span class="style-check hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center text-[10px] font-bold shadow">✓</span>
+            <div class="h-12 rounded-xl bg-gradient-to-br from-purple-100 to-indigo-100 p-1.5 flex flex-col justify-center gap-1 mb-1.5">
+              <div class="h-3 rounded-full bg-white shadow"></div>
+              <div class="h-1.5 w-1/2 rounded-full bg-indigo-500 shadow-xs"></div>
+            </div>
+            <p class="text-[10px] font-bold text-slate-900 leading-tight">Claymorphism</p>
+            <p class="text-[8px] text-slate-400 leading-tight">Empuk & Berwarna</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer Modal -->
+      <div class="pt-1 text-center space-y-1">
+        <button type="button" onclick="resetAppearanceSettings()" class="text-xs font-bold text-slate-700 underline hover:text-slate-900">
+          Kembalikan ke Awal
+        </button>
+        <p class="text-[10px] text-slate-400">Pilihan tersimpan di perangkat ini.</p>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // KONFIGURASI BACKEND GOOGLE APPS SCRIPT (GAS_URL)
@@ -661,84 +867,80 @@
     // =========================================================================
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
+      loadSavedAppearance();
       startLiveClock();
       setDefaultDates();
       loadInitialAppData();
     });
 
     function startLiveClock() {
-      const clockEl = document.getElementById("live-clock");
-      setInterval(() => {
+      const updateClock = () => {
         const now = new Date();
-        clockEl.textContent = now.toLocaleTimeString("id-ID", { hour12: false });
-      }, 1000);
+        const clockEl = document.getElementById("live-clock");
+        if (clockEl) {
+          clockEl.textContent = now.toLocaleTimeString("id-ID", { hour12: false });
+        }
+      };
+      updateClock();
+      setInterval(updateClock, 1000);
     }
 
     function setDefaultDates() {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      const dateStr = `${yyyy}-${mm}-${dd}`;
-      const monthStr = `${yyyy}-${mm}`;
+      const today = new Date().toISOString().split("T")[0];
+      const monthNow = today.substring(0, 7);
+      const harianEl = document.getElementById("harian-tanggal");
+      const calEl = document.getElementById("filter-bulan-kalender");
+      const lapEl = document.getElementById("filter-bulan-laporan");
+      const admEl = document.getElementById("filter-bulan-admin");
 
-      const harianTgl = document.getElementById("harian-tanggal");
-      const filterCal = document.getElementById("filter-bulan-kalender");
-      const filterLap = document.getElementById("filter-bulan-laporan");
-      const filterAdm = document.getElementById("filter-bulan-admin");
-
-      if (harianTgl) harianTgl.value = dateStr;
-      if (filterCal) filterCal.value = monthStr;
-      if (filterLap) filterLap.value = monthStr;
-      if (filterAdm) filterAdm.value = monthStr;
+      if (harianEl) harianEl.value = today;
+      if (calEl) calEl.value = monthNow;
+      if (lapEl) lapEl.value = monthNow;
+      if (admEl) admEl.value = monthNow;
     }
 
     function loadInitialAppData() {
-      showLoading(true, "Menghubungkan ke server...");
       callGasApi("getInitialData")
-        .then(res => {
-          showLoading(false);
-          if (res && res.userList) {
-            appState.userList = res.userList;
-            appState.salesList = res.salesList || [];
-            appState.liburList = res.liburList || [];
-            if (res.serverDate) appState.serverDate = res.serverDate;
-            populateLoginDropdown();
-            checkSavedSession();
+        .then(data => {
+          if (data) {
+            appState.userList = data.userList || [];
+            appState.salesList = data.salesList || [];
+            appState.liburList = data.liburList || [];
+            if (data.serverDate) appState.serverDate = data.serverDate;
+            populateLoginSelect();
           }
+          checkSavedSession();
         })
         .catch(() => {
-          showLoading(false);
+          // Fallback data lokal jika koneksi GAS sedang offline/pratinjau
           appState.userList = [
             { nama: "Admin", role: "Admin" },
             { nama: "Budi Santoso", role: "Sales" },
             { nama: "Siti Aminah", role: "Sales" }
           ];
           appState.salesList = ["Budi Santoso", "Siti Aminah"];
-          populateLoginDropdown();
+          populateLoginSelect();
           checkSavedSession();
         });
     }
 
-    function populateLoginDropdown() {
-      const select = document.getElementById("login-nama-select");
-      select.innerHTML = '<option value="">-- Pilih Nama Anda --</option>';
+    function populateLoginSelect() {
+      const sel = document.getElementById("login-nama-select");
+      if (!sel) return;
+      sel.innerHTML = '<option value="">-- Pilih Nama Anda --</option>';
       appState.userList.forEach(u => {
         const opt = document.createElement("option");
         opt.value = u.nama;
         opt.textContent = `${u.nama} (${u.role})`;
-        select.appendChild(opt);
+        sel.appendChild(opt);
       });
     }
 
-    // =========================================================================
-    // AUTENTIKASI LOGIN CEPAT (NAMA + PIN)
-    // =========================================================================
     function checkSavedSession() {
       try {
-        const saved = localStorage.getItem("salestrack_user");
-        if (saved) {
-          const parsed = JSON.parse(saved);
+        const savedUser = localStorage.getItem("salestrack_user");
+        if (savedUser) {
+          const parsed = JSON.parse(savedUser);
           if (parsed && parsed.nama && parsed.role) {
             enterApp(parsed.nama, parsed.role);
           }
@@ -749,44 +951,169 @@
     function handleLoginSubmit(e) {
       e.preventDefault();
       const nama = document.getElementById("login-nama-select").value;
-      const pin = document.getElementById("login-pin-input").value;
+      const pin = document.getElementById("login-pin-input").value.trim();
+
       if (!nama || !pin) {
-        showToast("Pilih nama dan masukkan PIN Anda.", "error");
+        showToast("Pilih nama dan masukkan PIN terlebih dahulu.", "error");
         return;
       }
 
       showLoading(true, "Memverifikasi PIN...");
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler(res => {
-            showLoading(false);
-            if (res.success) {
-              localStorage.setItem("salestrack_user", JSON.stringify({ nama: res.nama, role: res.role }));
-              enterApp(res.nama, res.role);
-            } else {
-              showToast(res.message || "PIN salah!", "error");
-            }
-          })
-          .withFailureHandler(err => {
-            showLoading(false);
-            showToast("Gagal login: " + err.message, "error");
-          })
-          .verifyLoginPIN(nama, pin);
+      callGasApi("verifyLoginPIN", { nama: nama, pin: pin })
+        .then(res => {
+          showLoading(false);
+          if (res && res.success) {
+            localStorage.setItem("salestrack_user", JSON.stringify({ nama: res.nama, role: res.role }));
+            enterApp(res.nama, res.role);
+            showToast(`Selamat datang, ${res.nama}!`, "success");
+          } else {
+            showToast((res && res.message) || "Nama atau PIN salah!", "error");
+          }
+        })
+        .catch(err => {
+          showLoading(false);
+          showToast("Gagal terhubung ke server: " + err.message, "error");
+        });
+    }
+
+    // =========================================================================
+    // KUSTOMISASI TAMPILAN PROFIL (TEMA WARNA, BENTUK UI, GAYA DESAIN)
+    // =========================================================================
+    const appearanceState = {
+      theme: "mint",
+      customHex: "#7c3aed",
+      shape: "kotak",
+      style: "default"
+    };
+
+    const THEME_PRESETS = {
+      bawaan: { primary: "#2563eb", hover: "#1d4ed8", soft: "#eff6ff" },
+      mint:   { primary: "#0d9488", hover: "#0f766e", soft: "#f0fdfa" },
+      ocean:  { primary: "#0284c7", hover: "#0369a1", soft: "#f0f9ff" },
+      berry:  { primary: "#db2777", hover: "#be185d", soft: "#fdf2f8" },
+      sunset: { primary: "#ea580c", hover: "#c2410c", soft: "#fff7ed" }
+    };
+
+    function openKustomisasiModal() {
+      syncKustomisasiModalUI();
+      document.getElementById("modal-kustomisasi").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function loadSavedAppearance() {
+      try {
+        const saved = localStorage.getItem("salestrack_appearance");
+        if (saved) {
+          Object.assign(appearanceState, JSON.parse(saved));
+        }
+      } catch (e) {}
+      applyAppearanceToDocument();
+    }
+
+    function saveAppearanceToStorage() {
+      try {
+        localStorage.setItem("salestrack_appearance", JSON.stringify(appearanceState));
+      } catch (e) {}
+      applyAppearanceToDocument();
+      syncKustomisasiModalUI();
+    }
+
+    function setThemeColor(themeKey, customHexVal) {
+      appearanceState.theme = themeKey;
+      if (customHexVal) appearanceState.customHex = customHexVal;
+      saveAppearanceToStorage();
+    }
+
+    function setUiShape(shapeKey) {
+      appearanceState.shape = shapeKey;
+      saveAppearanceToStorage();
+    }
+
+    function setDesignStyle(styleKey) {
+      appearanceState.style = appearanceState.style === styleKey ? "default" : styleKey;
+      saveAppearanceToStorage();
+    }
+
+    function resetAppearanceSettings() {
+      appearanceState.theme = "mint";
+      appearanceState.customHex = "#7c3aed";
+      appearanceState.shape = "kotak";
+      appearanceState.style = "default";
+      saveAppearanceToStorage();
+      showToast("Tampilan dikembalikan ke pengaturan awal.", "success");
+    }
+
+    function applyAppearanceToDocument() {
+      const root = document.documentElement;
+      const body = document.body;
+
+      body.classList.add("custom-theme-active");
+      if (appearanceState.theme === "custom") {
+        root.style.setProperty("--theme-primary", appearanceState.customHex);
+        root.style.setProperty("--theme-primary-hover", appearanceState.customHex);
+        root.style.setProperty("--theme-soft", "#f5f3ff");
       } else {
-        callGasApi("verifyLoginPIN", { nama: nama, pin: pin })
-          .then(res => {
-            showLoading(false);
-            if (res && res.success) {
-              localStorage.setItem("salestrack_user", JSON.stringify({ nama: res.nama, role: res.role }));
-              enterApp(res.nama, res.role);
-            } else {
-              showToast((res && res.message) || "PIN salah!", "error");
-            }
-          })
-          .catch(err => {
-            showLoading(false);
-            showToast("Koneksi server bermasalah: " + err.message, "error");
-          });
+        const preset = THEME_PRESETS[appearanceState.theme] || THEME_PRESETS.mint;
+        root.style.setProperty("--theme-primary", preset.primary);
+        root.style.setProperty("--theme-primary-hover", preset.hover);
+        root.style.setProperty("--theme-soft", preset.soft);
+      }
+
+      body.classList.remove("shape-bulat", "shape-kotak");
+      if (appearanceState.shape === "bulat") body.classList.add("shape-bulat");
+      else if (appearanceState.shape === "kotak") body.classList.add("shape-kotak");
+
+      body.classList.remove("style-glass", "style-neumorphism", "style-claymorphism");
+      if (appearanceState.style === "glass") body.classList.add("style-glass");
+      else if (appearanceState.style === "neumorphism") body.classList.add("style-neumorphism");
+      else if (appearanceState.style === "claymorphism") body.classList.add("style-claymorphism");
+    }
+
+    function syncKustomisasiModalUI() {
+      // 1. Update centang tema warna
+      document.querySelectorAll(".theme-swatch").forEach(el => {
+        el.classList.remove("ring-2", "ring-offset-2", "ring-slate-400");
+        el.innerHTML = el.id === "swatch-custom"
+          ? `<input type="color" id="custom-color-picker" value="${appearanceState.customHex}" onchange="setThemeColor('custom', this.value)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">`
+          : "";
+      });
+      const activeSwatch = document.getElementById("swatch-" + appearanceState.theme);
+      if (activeSwatch) {
+        activeSwatch.classList.add("ring-2", "ring-offset-2", "ring-slate-400");
+        if (appearanceState.theme === "custom") {
+          activeSwatch.style.background = appearanceState.customHex;
+          activeSwatch.innerHTML = `✓<input type="color" id="custom-color-picker" value="${appearanceState.customHex}" onchange="setThemeColor('custom', this.value)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">`;
+        } else {
+          activeSwatch.innerHTML = "✓";
+        }
+      }
+
+      // 2. Update Bentuk UI (Bulat / Kotak)
+      const btnBulat = document.getElementById("btn-shape-bulat");
+      const btnKotak = document.getElementById("btn-shape-kotak");
+      if (appearanceState.shape === "bulat") {
+        btnBulat.className = "py-2 px-3 rounded-full border-2 border-sky-500 bg-sky-50 text-sky-700 text-xs font-bold transition";
+        btnKotak.className = "py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold transition";
+      } else {
+        btnKotak.className = "py-2 px-3 rounded-xl border-2 border-sky-500 bg-sky-50 text-sky-700 text-xs font-bold transition";
+        btnBulat.className = "py-2 px-3 rounded-full border border-slate-200 bg-white text-slate-700 text-xs font-bold transition";
+      }
+
+      // 3. Update Gaya Desain
+      document.querySelectorAll(".design-style-card").forEach(card => {
+        card.classList.remove("border-2", "border-sky-500");
+        card.classList.add("border", "border-slate-200");
+        const chk = card.querySelector(".style-check");
+        if (chk) chk.classList.add("hidden");
+      });
+      if (appearanceState.style !== "default") {
+        const activeCard = document.getElementById("card-style-" + appearanceState.style);
+        if (activeCard) {
+          activeCard.classList.remove("border", "border-slate-200");
+          activeCard.classList.add("border-2", "border-sky-500");
+          const chk = activeCard.querySelector(".style-check");
+          if (chk) chk.classList.remove("hidden");
+        }
       }
     }
 
