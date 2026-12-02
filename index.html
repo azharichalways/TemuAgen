@@ -273,7 +273,13 @@
               <h2 class="text-xs font-bold text-slate-900">Kehadiran Saya</h2>
               <span id="cal-total-records" class="text-[10px] text-slate-500 font-medium">0 catatan</span>
             </div>
-            <input type="month" id="filter-bulan-kalender" onchange="loadSalesCalendar()" class="text-xs font-semibold px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openTukarLiburModal()" class="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold px-2 py-1 rounded-lg shadow-xs transition">
+                <i data-lucide="repeat" class="w-3 h-3"></i>
+                <span>Tukar Libur</span>
+              </button>
+              <input type="month" id="filter-bulan-kalender" onchange="loadSalesCalendar()" class="text-xs font-semibold px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">
+            </div>
           </div>
 
           <!-- Header Nama Hari (Sen - Min) -->
@@ -448,6 +454,9 @@
 
           <h3 class="text-xs font-bold text-slate-800 pt-1">Log Kehadiran Sales (Edit 2-Way Sync)</h3>
           <div id="admin-logs-container" class="space-y-1.5"></div>
+
+          <h3 class="text-xs font-bold text-indigo-900 pt-2 border-t border-slate-100">Jadwal Tukar Libur Sales (Day-Off Swap)</h3>
+          <div id="admin-tukar-libur-container" class="space-y-1.5"></div>
         </div>
 
         <!-- Bagian B Admin: Kumpulan Masukan, Saran, dan Tantangan Sales -->
@@ -556,57 +565,95 @@
     </div>
   </div>
 
+  <!-- Modal Tukar Hari Libur Sales -->
+  <div id="modal-tukar-libur" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-4 shadow-2xl space-y-2.5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-xs font-bold text-slate-900">Tukar Jadwal Hari Libur</h3>
+        <button onclick="closeModal('modal-tukar-libur')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="text-[10px] text-slate-500 leading-relaxed">Gunakan fitur ini jika Anda masuk kerja di hari Minggu / Libur Nasional dan mengganti liburnya ke hari kerja lain.</p>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Tanggal Libur yang Masuk Kerja</label>
+        <input type="date" id="tukar-tgl-masuk" class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300">
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Diganti Libur ke Tanggal</label>
+        <input type="date" id="tukar-tgl-pengganti" class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300">
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Alasan / Area Kunjungan</label>
+        <input type="text" id="tukar-alasan" placeholder="Contoh: Event promo 17 Agustus di area kota..." class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300">
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeModal('modal-tukar-libur')" class="flex-1 py-2 rounded-lg border border-slate-300 text-xs font-semibold">Batal</button>
+        <button onclick="submitTukarLiburForm()" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">Simpan Jadwal</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
-    // KONFIGURASI DEPLOYMENT VERCEL / GITHUB -> GOOGLE APPS SCRIPT (GAS_URL)
+    // KONFIGURASI BACKEND GOOGLE APPS SCRIPT (GAS_URL)
     // =========================================================================
     const GAS_URL = "https://script.google.com/macros/s/AKfycby5iqM81ZGcl-BUiq3zjWqqyQcQMl-Ar9UeRmdxPuRL0J6HmbekDXG6vZ8pgQRyrw/exec";
 
-    /**
-     * Bridge Universal: Otomatis menggunakan google.script.run jika dibuka di GAS,
-     * atau fetch HTTP JSON ke GAS_URL jika di-deploy di Vercel / GitHub Pages.
-     */
+    // Helper Komunikasi API (Otomatis deteksi GAS Native vs Vercel/GitHub Fetch)
     function callGasApi(action, payload = {}) {
-      return new Promise((resolve, reject) => {
-        if (typeof google !== 'undefined' && google.script && google.script.run) {
-          google.script.run
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          const runner = google.script.run
             .withSuccessHandler(resolve)
-            .withFailureHandler(reject)[action](payload);
-          return;
-        }
+            .withFailureHandler(reject);
 
-        if (GAS_URL && GAS_URL.startsWith("http")) {
-          fetch(GAS_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: action, payload: payload })
-          })
-            .then(res => res.json())
-            .then(data => resolve(data))
-            .catch(err => reject(err));
-          return;
-        }
+          switch (action) {
+            case "getInitialData": runner.getInitialData(); break;
+            case "verifyLoginPIN": runner.verifyLoginPIN(payload.nama, payload.pin); break;
+            case "registerNewUserPIN": runner.registerNewUserPIN(payload.nama, payload.pin, payload.role); break;
+            case "submitAbsensi": runner.submitAbsensi(payload); break;
+            case "submitLaporanHarian": runner.submitLaporanHarian(payload); break;
+            case "getSalesCalendarData": runner.getSalesCalendarData(payload.namaSales, payload.bulanTahun); break;
+            case "getLaporanBulanan": runner.getLaporanBulanan(payload.bulanTahun); break;
+            case "getAdminDashboardData": runner.getAdminDashboardData(payload.bulanTahun); break;
+            case "updateAbsensiByHR": runner.updateAbsensiByHR(payload); break;
+            case "submitTukarLibur": runner.submitTukarLibur(payload); break;
+            case "updateStatusTukarLibur": runner.updateStatusTukarLibur(payload); break;
+            default: reject(new Error("Action tidak dikenal: " + action));
+          }
+        });
+      }
 
-        reject(new Error("GAS_URL belum dikonfigurasi."));
-      });
+      if (!GAS_URL || GAS_URL.includes("PASTE_YOUR")) {
+        return Promise.reject(new Error("GAS_URL belum dikonfigurasi."));
+      }
+
+      if (action === "getInitialData") {
+        return fetch(`${GAS_URL}?action=getInitialData`).then(r => r.json());
+      }
+
+      return fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: action, payload: payload })
+      }).then(r => r.json());
     }
 
     // =========================================================================
-    // STATE APLIKASI
+    // STATE GLOBAL APLIKASI
     // =========================================================================
-    let appState = {
+    const appState = {
       currentUser: null,
       userList: [],
       salesList: [],
       liburList: [],
-      serverDate: new Date().toISOString().split('T')[0],
-      absenStatus: 'Hadir',
-      gpsCoords: '',
-      photoBase64: '',
+      serverDate: new Date().toISOString().split("T")[0],
+      absenStatus: "Hadir",
+      gpsCoords: "",
+      photoBase64: "",
       mediaStream: null,
-      calendarData: { absenByDate: {}, laporanByDate: {} },
-      personalMonthlyData: { summary: null, rank: '-', totalSales: 0, dailyRows: [] },
-      adminData: { hariKerjaEfektif: 24, summary: [], logs: [], feedbackList: [] }
+      calendarData: { absenByDate: {}, laporanByDate: {}, tukarMasukSet: {}, tukarLiburSet: {} },
+      personalMonthlyData: { summary: null, rank: "-", totalSales: 0, dailyRows: [] },
+      adminData: { hariKerjaEfektif: 24, summary: [], logs: [], feedbackList: [], tukarLiburList: [] }
     };
 
     // =========================================================================
@@ -833,11 +880,11 @@
 
       if (dateObj.getDay() === 0) {
         statusEl.textContent = `${dayName}, ${todayStr} • Libur Mingguan`;
-        bannerEl.textContent = "Hari Minggu — Jadwal Libur Mingguan Tim Sales";
+        bannerEl.textContent = "Hari Minggu — Libur Mingguan (Tetap bisa absen jika Tukar Libur)";
         bannerEl.classList.remove("hidden");
       } else if (holiday) {
         statusEl.textContent = `${dayName}, ${todayStr} • Libur Nasional`;
-        bannerEl.textContent = `Libur Nasional: ${holiday.keterangan}`;
+        bannerEl.textContent = `Libur Nasional: ${holiday.keterangan} (Bisa ditukar di tab Kehadiran)`;
         bannerEl.classList.remove("hidden");
       } else {
         statusEl.textContent = `${dayName}, ${todayStr} • Hari Kerja Aktif`;
@@ -846,22 +893,71 @@
     }
 
     // =========================================================================
-    // NAVIGASI TAB
+    // KALENDER KEHADIRAN SAYA & TUKAR LIBUR (SALES)
+    // =========================================================================
+    function openTukarLiburModal() {
+      document.getElementById("tukar-tgl-masuk").value = appState.serverDate;
+      document.getElementById("tukar-tgl-pengganti").value = "";
+      document.getElementById("tukar-alasan").value = "";
+      document.getElementById("modal-tukar-libur").classList.remove("hidden");
+    }
+
+    function submitTukarLiburForm() {
+      if (!appState.currentUser) return;
+      const tglMasuk = document.getElementById("tukar-tgl-masuk").value;
+      const tglLibur = document.getElementById("tukar-tgl-pengganti").value;
+      const alasan = document.getElementById("tukar-alasan").value.trim();
+
+      if (!tglMasuk || !tglLibur) {
+        showToast("Pilih tanggal masuk kerja dan tanggal pengganti libur!", "error");
+        return;
+      }
+      if (tglMasuk === tglLibur) {
+        showToast("Tanggal masuk dan tanggal libur pengganti tidak boleh sama.", "error");
+        return;
+      }
+
+      showLoading(true, "Menyimpan jadwal tukar libur...");
+      callGasApi("submitTukarLibur", {
+        namaSales: appState.currentUser.nama,
+        tanggalMasuk: tglMasuk,
+        tanggalLiburPengganti: tglLibur,
+        alasan: alasan || "Tukar jadwal libur"
+      })
+        .then(res => {
+          showLoading(false);
+          if (res && res.success) {
+            closeModal("modal-tukar-libur");
+            showToast(res.message, "success");
+            loadSalesCalendar();
+          } else {
+            showToast((res && res.message) || "Gagal menyimpan tukar libur.", "error");
+          }
+        })
+        .catch(err => {
+          showLoading(false);
+          showToast("Error: " + err.message, "error");
+        });
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB, ABSENSI (KAMERA ASLI + GPS), & LAPORAN HARIAN
     // =========================================================================
     function switchTab(tabName) {
-      const allTabs = ["absensi", "laporan-harian", "kalender-saya", "laporan-bulanan", "admin"];
-      allTabs.forEach(t => {
+      const tabs = ["absensi", "laporan-harian", "kalender-saya", "laporan-bulanan", "admin"];
+      tabs.forEach(t => {
         const el = document.getElementById("tab-" + t);
         if (el) el.classList.add("hidden");
+        const nav = document.getElementById("nav-" + t);
+        if (nav) {
+          nav.classList.remove("text-teal-600", "font-bold");
+          nav.classList.add("text-slate-500", "font-medium");
+        }
       });
 
-      const target = document.getElementById("tab-" + tabName);
-      if (target) target.classList.remove("hidden");
+      const activeTab = document.getElementById("tab-" + tabName);
+      if (activeTab) activeTab.classList.remove("hidden");
 
-      document.querySelectorAll(".nav-item").forEach(btn => {
-        btn.classList.remove("text-teal-600", "font-bold");
-        btn.classList.add("text-slate-500", "font-medium");
-      });
       const activeNav = document.getElementById("nav-" + tabName);
       if (activeNav) {
         activeNav.classList.remove("text-slate-500", "font-medium");
@@ -872,17 +968,14 @@
       if (tabName === "kalender-saya") loadSalesCalendar();
       if (tabName === "laporan-bulanan") loadLaporanBulanan();
       if (tabName === "admin") loadAdminDashboard();
-
       lucide.createIcons();
     }
 
-    // =========================================================================
-    // ABSENSI, GPS, KAMERA ASLI (NON-MIRROR & TANPA ZOOM) & KOMPRESI FOTO
-    // =========================================================================
     function setAbsenStatus(status) {
       appState.absenStatus = status;
       ["Hadir", "Izin", "Sakit", "Cuti"].forEach(s => {
         const btn = document.getElementById("btn-status-" + s);
+        if (!btn) return;
         if (s === status) {
           btn.className = "status-btn flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg border-2 border-teal-600 bg-teal-50 text-teal-700 font-bold text-[11px] transition";
         } else {
@@ -890,25 +983,22 @@
         }
       });
 
-      const photoLabel = document.getElementById("photo-label");
       const ketLabel = document.getElementById("keterangan-label");
       const ketInput = document.getElementById("absen-keterangan");
+      const photoLabel = document.getElementById("photo-label");
 
       if (status === "Hadir") {
-        photoLabel.textContent = "Foto Selfie (Kamera Asli - Wajib)";
         ketLabel.innerHTML = 'Area Kunjungan <span class="text-rose-600">*</span>';
         ketInput.placeholder = "Masukkan area kunjungan hari ini (wajib)...";
-        ketInput.required = true;
+        photoLabel.textContent = "Foto Selfie (Kamera Asli)";
       } else if (status === "Sakit") {
-        photoLabel.textContent = "Foto Surat Dokter (Opsional)";
         ketLabel.innerHTML = 'Keterangan Sakit <span class="text-rose-600">*</span>';
-        ketInput.placeholder = "Tulis keluhan / keterangan sakit...";
-        ketInput.required = true;
+        ketInput.placeholder = "Jelaskan keluhan sakit...";
+        photoLabel.textContent = "Foto Surat Dokter (Opsional)";
       } else {
-        photoLabel.textContent = "Lampiran Foto (Opsional)";
-        ketLabel.innerHTML = `Keterangan ${status} <span class="text-rose-600">*</span>`;
+        ketLabel.innerHTML = `Alasan ${status} <span class="text-rose-600">*</span>`;
         ketInput.placeholder = `Tulis alasan ${status.toLowerCase()}...`;
-        ketInput.required = true;
+        photoLabel.textContent = "Foto Pendukung (Opsional)";
       }
     }
 
@@ -918,13 +1008,13 @@
         gpsText.textContent = "Browser tidak mendukung GPS.";
         return;
       }
-      gpsText.textContent = "Mendeteksi lokasi GPS...";
+      gpsText.textContent = "Mendeteksi koordinat GPS...";
       navigator.geolocation.getCurrentPosition(
         pos => {
           const lat = pos.coords.latitude.toFixed(6);
           const lng = pos.coords.longitude.toFixed(6);
           appState.gpsCoords = `${lat}, ${lng}`;
-          gpsText.textContent = `GPS Terkunci: ${appState.gpsCoords}`;
+          gpsText.textContent = `${lat}, ${lng} (±${Math.round(pos.coords.accuracy)}m)`;
         },
         () => {
           appState.gpsCoords = "";
@@ -943,18 +1033,10 @@
         });
         appState.mediaStream = stream;
 
-        // Kunci zoom kamera ke 1.0 jika didukung perangkat agar tidak zoom
-        const track = stream.getVideoTracks()[0];
-        if (track && track.getCapabilities) {
-          const caps = track.getCapabilities();
-          if (caps.zoom) {
-            track.applyConstraints({ advanced: [{ zoom: caps.zoom.min || 1 }] }).catch(() => {});
-          }
-        }
-
         const videoEl = document.getElementById("camera-stream");
         videoEl.srcObject = stream;
         videoEl.classList.remove("hidden");
+
         document.getElementById("photo-preview").classList.add("hidden");
         document.getElementById("camera-placeholder").classList.add("hidden");
         document.getElementById("btn-open-camera").classList.add("hidden");
@@ -984,52 +1066,51 @@
       stopCamera();
     }
 
-    function handleFileSelect(event) {
-      const file = event.target.files[0];
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = e => {
+      reader.onload = ev => {
         const img = new Image();
         img.onload = () => {
-          stopCamera();
           compressImageSource(img, img.width, img.height);
+          stopCamera();
         };
-        img.src = e.target.result;
+        img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
 
     function compressImageSource(source, origW, origH) {
-      const canvas = document.getElementById("compress-canvas");
-      const maxDim = 720;
+      const maxDim = 800;
       let targetW = origW;
       let targetH = origH;
-
-      if (origW > origH && origW > maxDim) {
-        targetW = maxDim;
-        targetH = Math.round((origH * maxDim) / origW);
-      } else if (origH >= origW && origH > maxDim) {
-        targetH = maxDim;
-        targetW = Math.round((origW * maxDim) / origH);
+      if (origW > maxDim || origH > maxDim) {
+        if (origW > origH) {
+          targetW = maxDim;
+          targetH = Math.round((origH * maxDim) / origW);
+        } else {
+          targetH = maxDim;
+          targetW = Math.round((origW * maxDim) / origH);
+        }
       }
 
+      const canvas = document.getElementById("compress-canvas");
       canvas.width = targetW;
       canvas.height = targetH;
       const ctx = canvas.getContext("2d");
-
-      // Gambar tanpa mirror & tanpa crop
       ctx.drawImage(source, 0, 0, targetW, targetH);
 
-      // Watermark waktu & GPS ringkas di pojok bawah
+      // Watermark waktu & GPS ringkas di pojok kiri bawah foto
       const nowStr = new Date().toLocaleString("id-ID");
       const wmText = `${appState.currentUser ? appState.currentUser.nama : ""} | ${nowStr} | ${appState.gpsCoords || "No GPS"}`;
       ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
-      ctx.fillRect(0, targetH - 22, targetW, 22);
+      ctx.fillRect(0, targetH - 26, targetW, 26);
       ctx.fillStyle = "#ffffff";
-      ctx.font = "11px sans-serif";
-      ctx.fillText(wmText, 8, targetH - 7);
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(wmText, 8, targetH - 9);
 
-      const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.6);
+      const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.65);
       appState.photoBase64 = compressedDataUrl;
 
       const previewEl = document.getElementById("photo-preview");
@@ -1044,33 +1125,24 @@
       const status = appState.absenStatus;
       const keterangan = document.getElementById("absen-keterangan").value.trim();
 
-      if (status === "Hadir") {
-        if (!appState.photoBase64) {
-          showToast("Foto selfie wajib diambil untuk absensi Hadir!", "error");
-          return;
-        }
-        if (!keterangan) {
-          showToast("Area kunjungan wajib diisi saat absen Hadir!", "error");
-          document.getElementById("absen-keterangan").focus();
-          return;
-        }
-      } else if (!keterangan) {
-        showToast(`Keterangan ${status} wajib diisi!`, "error");
-        document.getElementById("absen-keterangan").focus();
+      if (status === "Hadir" && !appState.photoBase64) {
+        showToast("Ambil foto selfie terlebih dahulu untuk absen Hadir!", "error");
+        return;
+      }
+      if (!keterangan) {
+        showToast(status === "Hadir" ? "Area Kunjungan wajib diisi!" : "Keterangan wajib diisi!", "error");
         return;
       }
 
-      const payload = {
+      showLoading(true, "Mengirim daftar hadir...");
+      callGasApi("submitAbsensi", {
         namaSales: appState.currentUser.nama,
         status: status,
         gps: appState.gpsCoords || "-",
         alamat: keterangan,
-        fotoBase64: appState.photoBase64,
+        fotoBase64: appState.photoBase64 || "",
         keterangan: keterangan
-      };
-
-      showLoading(true, "Mengunggah absensi & foto...");
-      callGasApi("submitAbsensi", payload)
+      })
         .then(res => {
           showLoading(false);
           if (res && res.success) {
@@ -1081,35 +1153,32 @@
             document.getElementById("compression-badge").classList.add("hidden");
             document.getElementById("absen-keterangan").value = "";
           } else {
-            showToast((res && res.message) || "Gagal menyimpan absensi.", "error");
+            showToast((res && res.message) || "Gagal mengirim absensi.", "error");
           }
         })
         .catch(err => {
           showLoading(false);
-          showToast("Gagal terhubung ke server: " + err.message, "error");
+          showToast("Error: " + err.message, "error");
         });
     }
 
-    // =========================================================================
-    // LAPORAN HARIAN SALES
-    // =========================================================================
     function submitFormHarian(e) {
       e.preventDefault();
       if (!appState.currentUser) return;
 
       const payload = {
-        tanggal: document.getElementById("harian-tanggal").value,
         namaSales: appState.currentUser.nama,
+        tanggal: document.getElementById("harian-tanggal").value,
         kunjungan: document.getElementById("inp-kunjungan").value,
         register: document.getElementById("inp-register").value,
         reaktif: document.getElementById("inp-reaktif").value,
         outletDeposit: document.getElementById("inp-deposit").value,
         actQris: document.getElementById("inp-qris").value,
-        saran: document.getElementById("inp-saran").value.trim() || "-",
-        kendala: document.getElementById("inp-kendala").value.trim() || "-"
+        saran: document.getElementById("inp-saran").value.trim(),
+        kendala: document.getElementById("inp-kendala").value.trim()
       };
 
-      showLoading(true, "Menyimpan laporan harian...");
+      showLoading(true, "Menyimpan & menyinkronkan laporan...");
       callGasApi("submitLaporanHarian", payload)
         .then(res => {
           showLoading(false);
@@ -1127,9 +1196,6 @@
         });
     }
 
-    // =========================================================================
-    // KALENDER KEHADIRAN SAYA (SALES)
-    // =========================================================================
     function loadSalesCalendar() {
       if (!appState.currentUser) return;
       const bulanTahun = document.getElementById("filter-bulan-kalender").value;
@@ -1139,7 +1205,7 @@
         google.script.run
           .withSuccessHandler(data => {
             showLoading(false);
-            appState.calendarData = data || { absenByDate: {}, laporanByDate: {} };
+            appState.calendarData = data || { absenByDate: {}, laporanByDate: {}, tukarMasukSet: {}, tukarLiburSet: {} };
             renderSalesCalendar(bulanTahun);
           })
           .getSalesCalendarData(appState.currentUser.nama, bulanTahun);
@@ -1147,7 +1213,7 @@
         callGasApi("getSalesCalendarData", { namaSales: appState.currentUser.nama, bulanTahun: bulanTahun })
           .then(data => {
             showLoading(false);
-            appState.calendarData = data || { absenByDate: {}, laporanByDate: {} };
+            appState.calendarData = data || { absenByDate: {}, laporanByDate: {}, tukarMasukSet: {}, tukarLiburSet: {} };
             renderSalesCalendar(bulanTahun);
           })
           .catch(() => {
@@ -1164,11 +1230,13 @@
       const [yearStr, monthStr] = bulanTahun.split("-");
       const year = parseInt(yearStr, 10);
       const month = parseInt(monthStr, 10) - 1;
-      const firstDay = new Date(year, month, 1).getDay(); // 0=Min, 1=Sen
+      const firstDay = new Date(year, month, 1).getDay();
       const startOffset = firstDay === 0 ? 6 : firstDay - 1;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
 
       const liburSet = new Set(appState.liburList.map(l => l.tanggal));
+      const tukarMasukSet = appState.calendarData.tukarMasukSet || {};
+      const tukarLiburSet = appState.calendarData.tukarLiburSet || {};
       let countHadir = 0, countIzin = 0, countLibur = 0, totalRecords = 0;
 
       for (let i = 0; i < startOffset; i++) {
@@ -1181,6 +1249,7 @@
         const dateObj = new Date(year, month, d);
         const isSunday = dateObj.getDay() === 0;
         const isHoliday = liburSet.has(dateStr);
+        const isTukarLibur = Boolean(tukarLiburSet[dateStr]);
 
         const absen = appState.calendarData.absenByDate[dateStr];
         const laporan = appState.calendarData.laporanByDate[dateStr];
@@ -1195,7 +1264,10 @@
             countIzin++;
             cellClass = "border-amber-300 bg-amber-50 text-amber-800 font-bold";
           }
-        } else if (isSunday || isHoliday) {
+        } else if (isTukarLibur) {
+          countLibur++;
+          cellClass = "border-indigo-300 bg-indigo-50 text-indigo-700 font-bold";
+        } else if ((isSunday || isHoliday) && !tukarMasukSet[dateStr]) {
           countLibur++;
           cellClass = "border-rose-200 bg-rose-50/70 text-rose-600";
         }
@@ -1219,10 +1291,17 @@
       const absen = appState.calendarData.absenByDate[dateStr];
       const lap = appState.calendarData.laporanByDate[dateStr];
       const holiday = appState.liburList.find(l => l.tanggal === dateStr);
+      const tukarMasuk = (appState.calendarData.tukarMasukSet || {})[dateStr];
+      const tukarLibur = (appState.calendarData.tukarLiburSet || {})[dateStr];
+
+      let badgeInfo = "";
+      if (tukarMasuk) badgeInfo = `<span class="text-[10px] font-bold text-teal-700">Masuk (Libur diganti ke ${tukarMasuk})</span>`;
+      else if (tukarLibur) badgeInfo = `<span class="text-[10px] font-bold text-indigo-700">Libur Pengganti (Dari masuk ${tukarLibur})</span>`;
+      else if (holiday) badgeInfo = `<span class="text-[10px] font-bold text-rose-600">${holiday.keterangan}</span>`;
 
       let html = `<div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
         <span class="text-xs font-bold text-slate-900">${dateStr}</span>
-        ${holiday ? `<span class="text-[10px] font-bold text-rose-600">${holiday.keterangan}</span>` : ''}
+        ${badgeInfo}
       </div>`;
 
       if (absen) {
@@ -1528,6 +1607,40 @@
           </button>
         </div>
       `).join("");
+
+      const tukarContainer = document.getElementById("admin-tukar-libur-container");
+      const filteredTukar = (data.tukarLiburList || []).filter(t => filterVal === "ALL" || t.namaSales === filterVal);
+      if (!filteredTukar.length) {
+        tukarContainer.innerHTML = '<p class="text-[11px] text-slate-400">Tidak ada pengajuan tukar hari libur di bulan ini.</p>';
+      } else {
+        tukarContainer.innerHTML = filteredTukar.map(t => `
+          <div class="p-2 rounded-lg border border-indigo-200 bg-indigo-50/40 flex items-center justify-between gap-2 text-[11px]">
+            <div>
+              <span class="font-bold text-slate-900">${t.namaSales}</span>
+              <span class="ml-1.5 px-1.5 py-0.2 rounded text-[9px] font-bold ${t.status === 'Disetujui' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${t.status}</span>
+              <p class="text-[10px] text-slate-600">Masuk: <strong>${t.tanggalMasuk}</strong> → Libur Pengganti: <strong>${t.tanggalLiburPengganti}</strong></p>
+              <p class="text-[10px] text-slate-500 italic">${t.alasan}</p>
+            </div>
+            ${t.status === 'Disetujui'
+              ? `<button onclick="toggleTukarLiburStatus('${t.idTukar}', 'Dibatalkan')" class="px-2 py-1 rounded bg-white border border-rose-300 text-rose-600 font-bold text-[10px]">Batalkan</button>`
+              : `<button onclick="toggleTukarLiburStatus('${t.idTukar}', 'Disetujui')" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold text-[10px]">Setujui</button>`
+            }
+          </div>
+        `).join("");
+      }
+    }
+
+    function toggleTukarLiburStatus(idTukar, newStatus) {
+      showLoading(true, "Memperbarui status tukar libur...");
+      callGasApi("updateStatusTukarLibur", { idTukar: idTukar, status: newStatus })
+        .then(res => {
+          showLoading(false);
+          if (res && res.success) {
+            showToast(res.message, "success");
+            loadAdminDashboard();
+          }
+        })
+        .catch(() => showLoading(false));
     }
 
     function downloadAdminAbsensiCSV() {
